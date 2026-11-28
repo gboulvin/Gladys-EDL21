@@ -1,0 +1,141 @@
+# EDL21
+
+Diese Integration liest **EDL21- / eHZ-Stromzähler** (EMH, EasyMeter, Iskra,
+Itron, Landis+Gyr, DZG, Holley, Logarex…) über ihre optische Schnittstelle im
+**SML**-Format (Smart Message Language) aus. Sie arbeitet zu 100 % lokal:
+keine Cloud, kein Konto.
+
+Ein EDL21-Zähler ist ein Messgerät: An ihm lässt sich nichts schalten. Die
+Integration **liest** ihn daher aus — Zählerstände für Bezug und Einspeisung,
+Netzleistung, Werte pro Phase — und stellt darauf Szenen-Auslöser,
+Szenen-Aktionen und Dashboard-Widgets bereit.
+
+## Was Sie brauchen
+
+1. Einen **Infrarot-Lesekopf** auf der optischen Schnittstelle des Zählers
+   (das runde Fenster mit der IR-LED, per Magnet gehalten).
+2. Einen Weg, wie Gladys ihn **über das Netzwerk** erreicht. Gladys-
+   Integrationen laufen in einem abgeschotteten Container und können keinen
+   USB-Port öffnen; der Lesekopf muss daher im LAN erreichbar sein, auf eine
+   dieser beiden Arten:
+   - **rohes SML über TCP** (empfohlen): Der Kopf leitet die Bytes des
+     Zählers unverändert auf einen TCP-Port weiter. Beispiele: ein
+     WLAN-Lesekopf (Volkszähler, Hichi, bitShake) mit TCP-Serial-Bridge,
+     Tasmota mit `TCPStart 8888` oder ein USB-Lesekopf an einem anderen
+     Rechner, freigegeben mit `ser2net`
+     (`8888:raw:0:/dev/ttyUSB0:9600 8DATABITS NONE 1STOPBIT`);
+   - **Tasmota mit SML-Skript**: Der Kopf dekodiert das SML selbst, die
+     Integration fragt per HTTP sein `Status 10` ab.
+
+## Konfiguration
+
+1. Öffnen Sie den Reiter **Konfiguration** der Integration.
+2. Tragen Sie die **Leseköpfe** ein, durch Kommas getrennt:
+   - `192.168.1.50:8888` — rohes SML über TCP;
+   - `http://192.168.1.60` — Tasmota-Lesekopf;
+   - optional ein Name vor einem Gleichheitszeichen: `Garage=192.168.1.50:8888`.
+3. Optionale Einstellungen:
+   - **Tasmota-Webpasswort**, nur wenn Ihr Tasmota die Weboberfläche schützt;
+   - **Veröffentlichungsintervall** (Standard 10 s): Mindestabstand zwischen
+     zwei an Gladys gesendeten Messwerten. Unveränderte Werte werden nicht
+     erneut gesendet;
+   - **Schwelle hoher Verbrauch** (Standard 3000 W, 0 zum Deaktivieren): für
+     den Szenen-Auslöser „Verbrauchsschwelle“;
+   - **Offline nach** (Standard 60 s): Ein Lesekopf ohne gültige Daten in
+     dieser Zeit wird als offline gemeldet.
+4. Speichern Sie und klicken Sie auf **Leseköpfe testen**: Die Integration
+   wartet auf einen Messwert jedes Kopfes und zeigt das Ergebnis an.
+5. Öffnen Sie den Reiter **Erkennung** und fügen Sie Ihre(n) Zähler hinzu.
+
+## Geräte und Funktionen
+
+Jeder Zähler wird zu einem Gerät, identifiziert über die Server-ID, die der
+Zähler sendet (sie bleibt auch bei einem Wechsel des Lesekopfs oder der
+IP-Adresse erhalten). Nur die Werte, die der Zähler tatsächlich sendet, werden
+zu Funktionen:
+
+| OBIS-Kennzahl    | Funktion                           | Einheit |
+| ---------------- | ---------------------------------- | ------- |
+| 1.8.0            | Zählerstand Bezug                  | kWh     |
+| 2.8.0            | Zählerstand Einspeisung            | kWh     |
+| 1.8.1 / 1.8.2    | Zählerstand Tarif 1 / 2            | kWh     |
+| 16.7.0           | Netzleistung (Einspeisung negativ) | W       |
+| 36.7.0 / 56 / 76 | Leistung L1 / L2 / L3              | W       |
+| 32.7.0 / 52 / 72 | Spannung L1 / L2 / L3              | V       |
+| 31.7.0 / 51 / 71 | Strom L1 / L2 / L3                 | A       |
+
+> Die meisten EDL21-Zähler senden nur den Bezugszählerstand, bis der
+> **erweiterte Datensatz** freigeschaltet ist. Fragen Sie Ihren
+> Messstellenbetreiber nach der 4-stelligen **PIN**, geben Sie sie mit einer
+> Taschenlampe am optischen Sensor ein und stellen Sie `InF` auf `On`. Die
+> neuen Werte erscheinen von selbst: Im Reiter Erkennung erscheint eine
+> Schaltfläche **Aktualisieren**.
+
+Die Verbindung des Lesekopfs wird am Gerät als Badge **lokal** angezeigt,
+oder **nicht erreichbar**, wenn keine Daten ankommen.
+
+## Tasmota-Leseköpfe
+
+Tasmota benennt die Werte nach Ihrem SML-Skript. Die Integration erkennt die
+OBIS-Kennzahl im Namen (`1_8_0`, `16_7_0`…) und die üblichen Bezeichnungen der
+Tasmota-Beispiele: `Total_in`, `Total_out`, `Power_curr`, `Power_L1`…`L3`,
+`Volt_p1`…`p3`, `Amperage_p1`…`p3` und `Meter_Number` (die Zähler-ID).
+Benennen Sie die Werte Ihres Skripts so, damit sie übernommen werden.
+
+## Aktionen (Konfigurationsseite)
+
+- **Leseköpfe testen** — wartet bis zu 15 s auf einen Messwert jedes Kopfes
+  und zeigt Zählerstand und Leistung an.
+- **Leseköpfe neu verbinden** — baut jede Verbindung neu auf (nach dem
+  Versetzen oder Neustarten eines Kopfes).
+
+## Szenen
+
+Die Integration ergänzt den Szenen-Editor um eigene Karten (ab Gladys 5.1).
+
+Auslöser:
+
+- **Energierichtung gewechselt** — der Zähler wechselte zwischen Netzbezug
+  und Einspeisung (ein Totband von 20 W verhindert ständiges Umschalten).
+  Variablen: `direction` (`import`/`export`), `power`, `meter_name`.
+- **Verbrauchsschwelle** — die Netzleistung überschritt die eingestellte
+  Schwelle (`above`) oder fiel wieder 10 % darunter (`below`). Variablen:
+  `state`, `power`, `threshold`, `meter_name`.
+- **Lesekopf-Verbindung geändert** — ein Lesekopf sendet keine Daten mehr
+  (`offline`) oder wieder (`online`). Variablen: `status`, `meter_name`.
+
+Aktionen:
+
+- **Zähler auslesen** — liefert `online`, `power`, `import_kwh`,
+  `export_kwh`, `today_import_kwh`, `today_export_kwh` und `meter_name`.
+- **Alle Zähler auslesen** — liefert die Gesamtleistung (`power`), die
+  heutigen Summen und die Zahl der antwortenden Zähler.
+- **Lesekopf neu verbinden** — baut die Verbindung zum Lesekopf eines Zählers
+  neu auf und liefert `online`: ob innerhalb von 10 s neue Daten kamen.
+
+Für eine einfache Schwelle auf einem Wert (Spannung, Phasenleistung…)
+funktionieren auch die nativen Funktions-Auslöser von Gladys.
+
+## Dashboard
+
+- **Stromzähler** — Netzleistung und Zählerstände live, Bezug und
+  Einspeisung von heute, Lesekopf-Status, Energierichtung und eine
+  Schaltfläche **Neu verbinden**. Wählen Sie den Zähler in den
+  Widget-Einstellungen (sonst der erste).
+- **Alle Zähler** — Gesamtleistung, heutige Summen und eine Zeile pro Zähler.
+
+„Heute“ zählt ab Mitternacht Ortszeit (Zeitzone des Containers) bzw. ab dem
+ersten Messwert am Starttag der Integration.
+
+## Fehlerbehebung
+
+- **Keine Daten**: Prüfen Sie, ob der Kopf richtig auf dem optischen Fenster
+  sitzt, ob der TCP-Port antwortet (`nc 192.168.1.50 8888 | xxd` muss alle
+  paar Sekunden `1b1b 1b1b 0101 0101` zeigen) und ob 9600 Baud 8N1
+  eingestellt sind.
+- **CRC-Fehler** in den Protokollen: Der Kopf sitzt schief oder bekommt
+  Umgebungslicht ab.
+- **Nur der Bezugszählerstand**: Schalten Sie den erweiterten Datensatz mit
+  der PIN frei (siehe oben).
+- Prüfen Sie die Protokolle der Integration in der Gladys-Oberfläche mit
+  `LOG_LEVEL=debug` für alle Details.

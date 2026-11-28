@@ -1,0 +1,670 @@
+{
+  "manifest_version": 1,
+  "type": "device",
+  "name": "EDL21",
+  "description": {
+    "en": "Read your EDL21 / SML smart electricity meter through an infrared read head.",
+    "fr": "Lisez votre compteur électrique EDL21 / SML via une tête de lecture infrarouge.",
+    "de": "Lesen Sie Ihren EDL21-/SML-Stromzähler über einen Infrarot-Lesekopf aus.",
+    "es": "Lea su contador eléctrico EDL21 / SML mediante un cabezal de lectura infrarrojo."
+  },
+  "version": "0.0.0",
+  "docker_image": "ghcr.io/gboulvin/gladys-edl21:0.0.0",
+  "gladys_version": ">=5.3.0",
+  "cover_image": "https://raw.githubusercontent.com/gboulvin/Gladys-EDL21/main/cover.png",
+  "categories": ["energy"],
+  "keywords": [
+    "EDL21",
+    "SML",
+    "eHZ",
+    "Smart Meter",
+    "Stromzähler",
+    "Volkszähler",
+    "Hichi",
+    "Tasmota",
+    "EasyMeter",
+    "Iskra"
+  ],
+  "countries": ["DE"],
+  "transports": ["local"],
+  "config_schema": [
+    {
+      "key": "intro",
+      "type": "section",
+      "label": {
+        "en": "Getting started",
+        "fr": "Pour commencer",
+        "de": "Erste Schritte",
+        "es": "Primeros pasos"
+      },
+      "description": {
+        "en": "Put an infrared read head on the optical interface of the meter and make it reachable on your network: raw SML over TCP (ser2net, Tasmota serial bridge, Wi-Fi read head) as host:port, or a Tasmota head running an SML script as http://address. Several heads are separated by commas.",
+        "fr": "Posez une tête de lecture infrarouge sur l'interface optique du compteur et rendez-la joignable sur votre réseau : SML brut en TCP (ser2net, pont série Tasmota, tête Wi-Fi) sous la forme hôte:port, ou une tête Tasmota avec un script SML sous la forme http://adresse. Séparez plusieurs têtes par des virgules.",
+        "de": "Setzen Sie einen Infrarot-Lesekopf auf die optische Schnittstelle des Zählers und machen Sie ihn im Netzwerk erreichbar: rohes SML über TCP (ser2net, Tasmota-Serial-Bridge, WLAN-Lesekopf) als host:port oder ein Tasmota-Lesekopf mit SML-Skript als http://adresse. Mehrere Leseköpfe durch Kommas trennen.",
+        "es": "Coloque un cabezal de lectura infrarrojo sobre la interfaz óptica del contador y hágalo accesible en su red: SML en bruto por TCP (ser2net, puente serie Tasmota, cabezal Wi-Fi) como host:puerto, o un cabezal Tasmota con script SML como http://dirección. Separe varios cabezales con comas."
+      },
+      "links": [
+        {
+          "url": "https://wiki.volkszaehler.org/hardware/controllers/ir-schreib-lesekopf",
+          "label": {
+            "en": "Volkszähler read heads",
+            "fr": "Têtes de lecture Volkszähler",
+            "de": "Volkszähler-Leseköpfe",
+            "es": "Cabezales Volkszähler"
+          }
+        },
+        {
+          "url": "https://tasmota.github.io/docs/Smart-Meter-Interface/",
+          "label": {
+            "en": "Tasmota Smart Meter Interface",
+            "fr": "Interface compteur Tasmota",
+            "de": "Tasmota Smart Meter Interface",
+            "es": "Interfaz de contador Tasmota"
+          }
+        }
+      ]
+    },
+    {
+      "key": "meters",
+      "type": "string",
+      "label": {
+        "en": "Read heads",
+        "fr": "Têtes de lecture",
+        "de": "Leseköpfe",
+        "es": "Cabezales de lectura"
+      },
+      "description": {
+        "en": "host:port for raw SML over TCP, http://address for Tasmota. Optional name before an equal sign: Garage=192.168.1.50:8888.",
+        "fr": "hôte:port pour du SML brut en TCP, http://adresse pour Tasmota. Nom facultatif avant un signe égal : Garage=192.168.1.50:8888.",
+        "de": "host:port für rohes SML über TCP, http://adresse für Tasmota. Optionaler Name vor einem Gleichheitszeichen: Garage=192.168.1.50:8888.",
+        "es": "host:puerto para SML en bruto por TCP, http://dirección para Tasmota. Nombre opcional antes de un signo igual: Garage=192.168.1.50:8888."
+      },
+      "placeholder": {
+        "en": "e.g. 192.168.1.50:8888, http://192.168.1.60",
+        "fr": "ex. 192.168.1.50:8888, http://192.168.1.60",
+        "de": "z. B. 192.168.1.50:8888, http://192.168.1.60",
+        "es": "p. ej. 192.168.1.50:8888, http://192.168.1.60"
+      },
+      "required": true
+    },
+    {
+      "key": "tasmota_password",
+      "type": "secret",
+      "label": {
+        "en": "Tasmota web password",
+        "fr": "Mot de passe web Tasmota",
+        "de": "Tasmota-Webpasswort",
+        "es": "Contraseña web de Tasmota"
+      },
+      "description": {
+        "en": "Only if your Tasmota read head protects its web interface (user admin).",
+        "fr": "Seulement si votre tête Tasmota protège son interface web (utilisateur admin).",
+        "de": "Nur wenn Ihr Tasmota-Lesekopf die Weboberfläche schützt (Benutzer admin).",
+        "es": "Solo si su cabezal Tasmota protege su interfaz web (usuario admin)."
+      },
+      "required": false
+    },
+    {
+      "key": "publish_interval",
+      "type": "number",
+      "label": {
+        "en": "Publication interval (s)",
+        "fr": "Intervalle de publication (s)",
+        "de": "Veröffentlichungsintervall (s)",
+        "es": "Intervalo de publicación (s)"
+      },
+      "description": {
+        "en": "Minimum time between two readings sent to Gladys. Unchanged values are not re-sent.",
+        "fr": "Délai minimal entre deux relevés envoyés à Gladys. Les valeurs inchangées ne sont pas renvoyées.",
+        "de": "Mindestabstand zwischen zwei an Gladys gesendeten Messwerten. Unveränderte Werte werden nicht erneut gesendet.",
+        "es": "Tiempo mínimo entre dos lecturas enviadas a Gladys. Los valores sin cambios no se reenvían."
+      },
+      "required": false,
+      "default": 10,
+      "min": 5,
+      "max": 300
+    },
+    {
+      "key": "high_power_threshold",
+      "type": "number",
+      "label": {
+        "en": "High consumption threshold (W)",
+        "fr": "Seuil de forte consommation (W)",
+        "de": "Schwelle hoher Verbrauch (W)",
+        "es": "Umbral de consumo alto (W)"
+      },
+      "description": {
+        "en": "Grid power above which the \"Consumption threshold\" scene trigger fires. 0 disables it.",
+        "fr": "Puissance réseau au-delà de laquelle le déclencheur de scène « Seuil de consommation » se déclenche. 0 le désactive.",
+        "de": "Netzleistung, ab der der Szenen-Auslöser „Verbrauchsschwelle“ auslöst. 0 deaktiviert ihn.",
+        "es": "Potencia de red a partir de la cual se activa el disparador de escena «Umbral de consumo». 0 lo desactiva."
+      },
+      "required": false,
+      "default": 3000,
+      "min": 0,
+      "max": 100000
+    },
+    {
+      "key": "offline_timeout",
+      "type": "number",
+      "label": {
+        "en": "Offline after (s)",
+        "fr": "Hors ligne après (s)",
+        "de": "Offline nach (s)",
+        "es": "Desconectado tras (s)"
+      },
+      "description": {
+        "en": "A read head that sends no valid data for this long is reported offline.",
+        "fr": "Une tête de lecture sans donnée valide pendant cette durée est signalée hors ligne.",
+        "de": "Ein Lesekopf, der so lange keine gültigen Daten sendet, wird als offline gemeldet.",
+        "es": "Un cabezal que no envía datos válidos durante este tiempo se indica como desconectado."
+      },
+      "required": false,
+      "default": 60,
+      "min": 15,
+      "max": 900
+    }
+  ],
+  "actions": [
+    {
+      "key": "test_connection",
+      "label": {
+        "en": "Test the read heads",
+        "fr": "Tester les têtes de lecture",
+        "de": "Leseköpfe testen",
+        "es": "Probar los cabezales"
+      },
+      "description": {
+        "en": "Waits for a reading of every read head and shows what came in.",
+        "fr": "Attend un relevé de chaque tête de lecture et affiche ce qui a été reçu.",
+        "de": "Wartet auf einen Messwert jedes Lesekopfs und zeigt das Ergebnis an.",
+        "es": "Espera una lectura de cada cabezal y muestra lo recibido."
+      },
+      "timeout_seconds": 30
+    },
+    {
+      "key": "reconnect_all",
+      "label": {
+        "en": "Reconnect the read heads",
+        "fr": "Reconnecter les têtes de lecture",
+        "de": "Leseköpfe neu verbinden",
+        "es": "Reconectar los cabezales"
+      },
+      "timeout_seconds": 15
+    }
+  ],
+  "scene_triggers": [
+    {
+      "key": "grid_direction_changed",
+      "label": {
+        "en": "Energy flow reversed",
+        "fr": "Sens du flux d'énergie inversé",
+        "de": "Energierichtung gewechselt",
+        "es": "Flujo de energía invertido"
+      },
+      "description": {
+        "en": "The meter switched between drawing from and feeding into the grid.",
+        "fr": "Le compteur est passé du soutirage à l'injection sur le réseau, ou l'inverse.",
+        "de": "Der Zähler wechselte zwischen Netzbezug und Einspeisung.",
+        "es": "El contador pasó de consumir de la red a inyectar en ella, o al revés."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": { "en": "Meter", "fr": "Compteur", "de": "Zähler", "es": "Contador" }
+        },
+        {
+          "key": "direction",
+          "type": "select",
+          "label": {
+            "en": "New direction",
+            "fr": "Nouveau sens",
+            "de": "Neue Richtung",
+            "es": "Nueva dirección"
+          },
+          "options": [
+            {
+              "value": "import",
+              "label": {
+                "en": "Drawing from the grid",
+                "fr": "Soutirage du réseau",
+                "de": "Bezug aus dem Netz",
+                "es": "Consumo de la red"
+              }
+            },
+            {
+              "value": "export",
+              "label": {
+                "en": "Feeding into the grid",
+                "fr": "Injection sur le réseau",
+                "de": "Einspeisung ins Netz",
+                "es": "Inyección a la red"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "direction",
+          "type": "string",
+          "label": { "en": "Direction", "fr": "Sens", "de": "Richtung", "es": "Dirección" }
+        },
+        {
+          "key": "power",
+          "type": "number",
+          "label": {
+            "en": "Grid power (W)",
+            "fr": "Puissance réseau (W)",
+            "de": "Netzleistung (W)",
+            "es": "Potencia de red (W)"
+          }
+        },
+        {
+          "key": "meter_name",
+          "type": "string",
+          "label": {
+            "en": "Meter name",
+            "fr": "Nom du compteur",
+            "de": "Zählername",
+            "es": "Nombre del contador"
+          }
+        }
+      ]
+    },
+    {
+      "key": "consumption_threshold",
+      "label": {
+        "en": "Consumption threshold",
+        "fr": "Seuil de consommation",
+        "de": "Verbrauchsschwelle",
+        "es": "Umbral de consumo"
+      },
+      "description": {
+        "en": "Grid power rose above the configured threshold, or fell back 10 % under it.",
+        "fr": "La puissance réseau a dépassé le seuil configuré, ou est redescendue 10 % en dessous.",
+        "de": "Die Netzleistung überschritt die Schwelle oder fiel wieder 10 % darunter.",
+        "es": "La potencia de red superó el umbral configurado o volvió a bajar un 10 % por debajo."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": { "en": "Meter", "fr": "Compteur", "de": "Zähler", "es": "Contador" }
+        },
+        {
+          "key": "state",
+          "type": "select",
+          "label": { "en": "Event", "fr": "Événement", "de": "Ereignis", "es": "Evento" },
+          "options": [
+            {
+              "value": "above",
+              "label": {
+                "en": "Threshold exceeded",
+                "fr": "Seuil dépassé",
+                "de": "Schwelle überschritten",
+                "es": "Umbral superado"
+              }
+            },
+            {
+              "value": "below",
+              "label": {
+                "en": "Back under the threshold",
+                "fr": "Retour sous le seuil",
+                "de": "Wieder unter der Schwelle",
+                "es": "De nuevo bajo el umbral"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "state",
+          "type": "string",
+          "label": { "en": "Event", "fr": "Événement", "de": "Ereignis", "es": "Evento" }
+        },
+        {
+          "key": "power",
+          "type": "number",
+          "label": {
+            "en": "Grid power (W)",
+            "fr": "Puissance réseau (W)",
+            "de": "Netzleistung (W)",
+            "es": "Potencia de red (W)"
+          }
+        },
+        {
+          "key": "threshold",
+          "type": "number",
+          "label": {
+            "en": "Threshold (W)",
+            "fr": "Seuil (W)",
+            "de": "Schwelle (W)",
+            "es": "Umbral (W)"
+          }
+        },
+        {
+          "key": "meter_name",
+          "type": "string",
+          "label": {
+            "en": "Meter name",
+            "fr": "Nom du compteur",
+            "de": "Zählername",
+            "es": "Nombre del contador"
+          }
+        }
+      ]
+    },
+    {
+      "key": "meter_connection_changed",
+      "label": {
+        "en": "Read head connection changed",
+        "fr": "Connexion de la tête modifiée",
+        "de": "Lesekopf-Verbindung geändert",
+        "es": "Conexión del cabezal cambiada"
+      },
+      "description": {
+        "en": "A read head stopped sending data, or started again.",
+        "fr": "Une tête de lecture a cessé d'envoyer des données, ou a recommencé.",
+        "de": "Ein Lesekopf hat aufgehört, Daten zu senden, oder sendet wieder.",
+        "es": "Un cabezal de lectura dejó de enviar datos o volvió a hacerlo."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": { "en": "Meter", "fr": "Compteur", "de": "Zähler", "es": "Contador" }
+        },
+        {
+          "key": "status",
+          "type": "select",
+          "label": { "en": "Status", "fr": "État", "de": "Status", "es": "Estado" },
+          "options": [
+            {
+              "value": "offline",
+              "label": {
+                "en": "Offline",
+                "fr": "Hors ligne",
+                "de": "Offline",
+                "es": "Desconectado"
+              }
+            },
+            {
+              "value": "online",
+              "label": {
+                "en": "Back online",
+                "fr": "De nouveau en ligne",
+                "de": "Wieder online",
+                "es": "De nuevo conectado"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "status",
+          "type": "string",
+          "label": { "en": "Status", "fr": "État", "de": "Status", "es": "Estado" }
+        },
+        {
+          "key": "meter_name",
+          "type": "string",
+          "label": {
+            "en": "Meter name",
+            "fr": "Nom du compteur",
+            "de": "Zählername",
+            "es": "Nombre del contador"
+          }
+        }
+      ]
+    }
+  ],
+  "scene_actions": [
+    {
+      "key": "read_meter",
+      "label": {
+        "en": "Read a meter",
+        "fr": "Relever un compteur",
+        "de": "Zähler auslesen",
+        "es": "Leer un contador"
+      },
+      "description": {
+        "en": "Current power, indexes and today's energy of a meter.",
+        "fr": "Puissance actuelle, index et énergie du jour d'un compteur.",
+        "de": "Aktuelle Leistung, Zählerstände und heutige Energie eines Zählers.",
+        "es": "Potencia actual, índices y energía del día de un contador."
+      },
+      "timeout_seconds": 10,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": { "en": "Meter", "fr": "Compteur", "de": "Zähler", "es": "Contador" },
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "key": "online",
+          "type": "boolean",
+          "label": { "en": "Online", "fr": "En ligne", "de": "Online", "es": "Conectado" }
+        },
+        {
+          "key": "power",
+          "type": "number",
+          "label": {
+            "en": "Grid power (W)",
+            "fr": "Puissance réseau (W)",
+            "de": "Netzleistung (W)",
+            "es": "Potencia de red (W)"
+          }
+        },
+        {
+          "key": "import_kwh",
+          "type": "number",
+          "label": {
+            "en": "Import index (kWh)",
+            "fr": "Index soutirage (kWh)",
+            "de": "Zählerstand Bezug (kWh)",
+            "es": "Índice consumo (kWh)"
+          }
+        },
+        {
+          "key": "export_kwh",
+          "type": "number",
+          "label": {
+            "en": "Export index (kWh)",
+            "fr": "Index injection (kWh)",
+            "de": "Zählerstand Einspeisung (kWh)",
+            "es": "Índice inyección (kWh)"
+          }
+        },
+        {
+          "key": "today_import_kwh",
+          "type": "number",
+          "label": {
+            "en": "Imported today (kWh)",
+            "fr": "Soutiré aujourd'hui (kWh)",
+            "de": "Bezug heute (kWh)",
+            "es": "Consumido hoy (kWh)"
+          }
+        },
+        {
+          "key": "today_export_kwh",
+          "type": "number",
+          "label": {
+            "en": "Exported today (kWh)",
+            "fr": "Injecté aujourd'hui (kWh)",
+            "de": "Einspeisung heute (kWh)",
+            "es": "Inyectado hoy (kWh)"
+          }
+        },
+        {
+          "key": "meter_name",
+          "type": "string",
+          "label": {
+            "en": "Meter name",
+            "fr": "Nom du compteur",
+            "de": "Zählername",
+            "es": "Nombre del contador"
+          }
+        }
+      ]
+    },
+    {
+      "key": "read_all_meters",
+      "label": {
+        "en": "Read all meters",
+        "fr": "Relever tous les compteurs",
+        "de": "Alle Zähler auslesen",
+        "es": "Leer todos los contadores"
+      },
+      "description": {
+        "en": "Total power and today's energy over every meter.",
+        "fr": "Puissance totale et énergie du jour de tous les compteurs.",
+        "de": "Gesamtleistung und heutige Energie aller Zähler.",
+        "es": "Potencia total y energía del día de todos los contadores."
+      },
+      "timeout_seconds": 10,
+      "outputs": [
+        {
+          "key": "meters_online",
+          "type": "number",
+          "label": {
+            "en": "Meters online",
+            "fr": "Compteurs en ligne",
+            "de": "Zähler online",
+            "es": "Contadores conectados"
+          }
+        },
+        {
+          "key": "meters_total",
+          "type": "number",
+          "label": {
+            "en": "Meters",
+            "fr": "Compteurs",
+            "de": "Zähler",
+            "es": "Contadores"
+          }
+        },
+        {
+          "key": "power",
+          "type": "number",
+          "label": {
+            "en": "Total power (W)",
+            "fr": "Puissance totale (W)",
+            "de": "Gesamtleistung (W)",
+            "es": "Potencia total (W)"
+          }
+        },
+        {
+          "key": "today_import_kwh",
+          "type": "number",
+          "label": {
+            "en": "Imported today (kWh)",
+            "fr": "Soutiré aujourd'hui (kWh)",
+            "de": "Bezug heute (kWh)",
+            "es": "Consumido hoy (kWh)"
+          }
+        },
+        {
+          "key": "today_export_kwh",
+          "type": "number",
+          "label": {
+            "en": "Exported today (kWh)",
+            "fr": "Injecté aujourd'hui (kWh)",
+            "de": "Einspeisung heute (kWh)",
+            "es": "Inyectado hoy (kWh)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "reconnect_meter",
+      "label": {
+        "en": "Reconnect a read head",
+        "fr": "Reconnecter une tête de lecture",
+        "de": "Lesekopf neu verbinden",
+        "es": "Reconectar un cabezal"
+      },
+      "description": {
+        "en": "Re-opens the session of a meter's read head and waits for fresh data.",
+        "fr": "Rouvre la session de la tête de lecture d'un compteur et attend des données fraîches.",
+        "de": "Baut die Verbindung zum Lesekopf eines Zählers neu auf und wartet auf neue Daten.",
+        "es": "Reabre la sesión del cabezal de un contador y espera datos nuevos."
+      },
+      "timeout_seconds": 20,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": { "en": "Meter", "fr": "Compteur", "de": "Zähler", "es": "Contador" },
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "key": "online",
+          "type": "boolean",
+          "label": {
+            "en": "Data received",
+            "fr": "Données reçues",
+            "de": "Daten empfangen",
+            "es": "Datos recibidos"
+          }
+        }
+      ]
+    }
+  ],
+  "widgets": [
+    {
+      "key": "meter_overview",
+      "label": {
+        "en": "Electricity meter",
+        "fr": "Compteur électrique",
+        "de": "Stromzähler",
+        "es": "Contador eléctrico"
+      },
+      "description": {
+        "en": "Live grid power, indexes, today's energy and read head status.",
+        "fr": "Puissance réseau en direct, index, énergie du jour et état de la tête.",
+        "de": "Netzleistung live, Zählerstände, heutige Energie und Lesekopf-Status.",
+        "es": "Potencia de red en directo, índices, energía del día y estado del cabezal."
+      },
+      "icon": "zap",
+      "action_timeout_seconds": 15,
+      "settings": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": { "en": "Meter", "fr": "Compteur", "de": "Zähler", "es": "Contador" }
+        }
+      ]
+    },
+    {
+      "key": "meters_summary",
+      "label": {
+        "en": "All meters",
+        "fr": "Tous les compteurs",
+        "de": "Alle Zähler",
+        "es": "Todos los contadores"
+      },
+      "description": {
+        "en": "Total power, today's energy and the status of every meter.",
+        "fr": "Puissance totale, énergie du jour et état de chaque compteur.",
+        "de": "Gesamtleistung, heutige Energie und Status jedes Zählers.",
+        "es": "Potencia total, energía del día y estado de cada contador."
+      },
+      "icon": "activity"
+    }
+  ]
+}
