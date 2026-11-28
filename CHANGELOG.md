@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-28
+
 ### Added
 
 - Reading of EDL21 / eHZ smart electricity meters in the SML format, through
@@ -32,4 +34,5 @@ the notes of the version's GitHub Release.
 - Catalog: `energy` category, local transport, available in Germany.
 - `SECURITY.md` and `CLAUDE.md`.
 
-[Unreleased]: https://github.com/gboulvin/Gladys-EDL21/commits/main
+[Unreleased]: https://github.com/gboulvin/Gladys-EDL21/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/gboulvin/Gladys-EDL21/releases/tag/v1.0.0
